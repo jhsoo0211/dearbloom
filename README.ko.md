@@ -2,6 +2,10 @@
 
 [English](README.md) · [한국어](README.ko.md)
 
+<p align="center">
+  <img src="docs/assets/intro.svg" alt="DearBloom 소개 애니메이션" width="100%">
+</p>
+
 **받는 사람과 상황, 전하고 싶은 마음에 맞는 꽃을 고릅니다.**
 
 DearBloom은 검토된 꽃 도감에서 최대 세 가지 꽃을 추천하고, 선택 이유·꽃말·관련 이야기·카드 문구를 함께 보여주는 서비스입니다. 관계와 취향, 예산, 계절, 반려동물 관련 주의사항을 하나의 흐름에서 살펴볼 수 있습니다.

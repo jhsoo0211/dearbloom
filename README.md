@@ -2,6 +2,10 @@
 
 [English](README.md) · [한국어](README.ko.md)
 
+<p align="center">
+  <img src="docs/assets/intro.svg" alt="DearBloom 소개 애니메이션" width="100%">
+</p>
+
 **Choose flowers for the person, the occasion, and the words you want to say.**
 
 DearBloom recommends up to three flower options from a curated catalog, with reasons, flower meanings, related stories, and a message for the card. It brings relationship context, preferences, budget, season, and pet-related cautions into one flow.

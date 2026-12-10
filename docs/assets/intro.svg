@@ -1,0 +1,303 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-labelledby="ttl dsc">
+<title id="ttl">DearBloom 소개 애니메이션</title>
+<desc id="dsc">받는 사람과 때, 하고 싶은 말에 맞춰 꽃을 최대 세 가지로 추천하는 꽃 선물 웹앱. 다섯 단계 질문, 걸러 내기, 꽃다발 스튜디오, 꽃 도감, 비밀 편지, 기술 스택을 차례로 보여 준다.</desc>
+<style>
+  .w{opacity:0}
+  .w1{animation:w1 30s linear infinite}
+  .w2{animation:w2 30s linear infinite}
+  .w3{animation:w3 30s linear infinite}
+  .w4{animation:w4 30s linear infinite}
+  .w5{animation:w5 30s linear infinite}
+  .w6{animation:w6 30s linear infinite}
+  @keyframes w1{0%{opacity:0}2.5%{opacity:1}14.6%{opacity:1}16.6%{opacity:0}100%{opacity:0}}
+  @keyframes w2{0%,16.7%{opacity:0}19.2%{opacity:1}31.3%{opacity:1}33.3%{opacity:0}100%{opacity:0}}
+  @keyframes w3{0%,33.4%{opacity:0}35.9%{opacity:1}48%{opacity:1}50%{opacity:0}100%{opacity:0}}
+  @keyframes w4{0%,50.1%{opacity:0}52.6%{opacity:1}64.6%{opacity:1}66.6%{opacity:0}100%{opacity:0}}
+  @keyframes w5{0%,66.7%{opacity:0}69.2%{opacity:1}81.3%{opacity:1}83.3%{opacity:0}100%{opacity:0}}
+  @keyframes w6{0%,83.4%{opacity:0}85.9%{opacity:1}98%{opacity:1}100%{opacity:0}}
+
+  .r1,.r2,.r3,.r4,.r5,.r6{opacity:0}
+  .r1{animation:r1 30s cubic-bezier(.22,1,.36,1) infinite}
+  .r2{animation:r2 30s cubic-bezier(.22,1,.36,1) infinite}
+  .r3{animation:r3 30s cubic-bezier(.22,1,.36,1) infinite}
+  .r4{animation:r4 30s cubic-bezier(.22,1,.36,1) infinite}
+  .r5{animation:r5 30s cubic-bezier(.22,1,.36,1) infinite}
+  .r6{animation:r6 30s cubic-bezier(.22,1,.36,1) infinite}
+  @keyframes r1{0%{opacity:0;transform:translateY(16px)}3%,90%{opacity:1;transform:none}91%,100%{opacity:0}}
+  @keyframes r2{0%,16.7%{opacity:0;transform:translateY(16px)}19.7%,100%{opacity:1;transform:none}}
+  @keyframes r3{0%,33.4%{opacity:0;transform:translateY(16px)}36.4%,100%{opacity:1;transform:none}}
+  @keyframes r4{0%,50.1%{opacity:0;transform:translateY(16px)}53.1%,100%{opacity:1;transform:none}}
+  @keyframes r5{0%,66.7%{opacity:0;transform:translateY(16px)}69.7%,100%{opacity:1;transform:none}}
+  @keyframes r6{0%,83.4%{opacity:0;transform:translateY(16px)}86.4%,100%{opacity:1;transform:none}}
+  .t1{animation-delay:.2s}.t2{animation-delay:.45s}.t3{animation-delay:.7s}.t4{animation-delay:.95s}
+  .t5{animation-delay:1.2s}.t6{animation-delay:1.45s}.t7{animation-delay:1.7s}.t8{animation-delay:1.95s}
+
+  .bloom{transform-box:fill-box;transform-origin:center;animation:bloom 30s cubic-bezier(.22,1,.36,1) infinite}
+  @keyframes bloom{0%{transform:scale(.2) rotate(-40deg)}7%{transform:scale(1) rotate(0deg)}16.6%{transform:scale(1.03) rotate(8deg)}100%{transform:scale(1.03) rotate(8deg)}}
+  .dot{animation:dot 30s linear infinite;opacity:0}
+  @keyframes dot{0%,36%{opacity:0;transform:translateX(0)}37%{opacity:1}47%{opacity:1;transform:translateX(1000px)}48%,100%{opacity:0;transform:translateX(1000px)}}
+  .wire{stroke-dasharray:1040;stroke-dashoffset:1040;animation:wire 30s cubic-bezier(.22,1,.36,1) infinite}
+  @keyframes wire{0%,34%{stroke-dashoffset:1040}41%,100%{stroke-dashoffset:0}}
+  .bar{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);animation:bar 30s cubic-bezier(.22,1,.36,1) infinite}
+  @keyframes bar{0%,68.5%{transform:scaleX(0)}71%,100%{transform:scaleX(1)}}
+  .flap{transform-box:fill-box;transform-origin:50% 0%;animation:flap 30s cubic-bezier(.22,1,.36,1) infinite}
+  @keyframes flap{0%,75%{transform:scaleY(1)}77.5%,100%{transform:scaleY(-1)}}
+  .lift{animation:lift 30s cubic-bezier(.22,1,.36,1) infinite}
+  @keyframes lift{0%,77%{transform:translateY(0)}80%,100%{transform:translateY(-78px)}}
+  .ring{transform-box:fill-box;transform-origin:center;animation:ring 30s cubic-bezier(.22,1,.36,1) infinite}
+  @keyframes ring{0%,83.4%{transform:scale(.6);opacity:0}92%,100%{transform:scale(1);opacity:1}}
+  .prog{transform-origin:0 0;animation:prog 30s linear infinite}
+  @keyframes prog{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+
+  .sum{opacity:0}
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none!important}
+    .w{opacity:0!important}
+    .sum{opacity:1!important}
+    .prog{display:none}
+  }
+</style>
+<defs>
+  <radialGradient id="bg" cx="20%" cy="10%" r="120%">
+    <stop offset="0" stop-color="#1B2C21"/>
+    <stop offset=".55" stop-color="#141613"/>
+    <stop offset="1" stop-color="#0B0C0A"/>
+  </radialGradient>
+  <ellipse id="po" cx="0" cy="-120" rx="38" ry="120"/>
+  <ellipse id="pm" cx="0" cy="-92" rx="30" ry="92"/>
+  <ellipse id="pi" cx="0" cy="-62" rx="22" ry="62"/>
+</defs>
+
+<rect width="1200" height="675" fill="#141613"/>
+<rect width="1200" height="675" fill="url(#bg)"/>
+
+<g font-family="'Apple SD Gothic Neo','Pretendard','Noto Sans KR','Malgun Gothic',system-ui,sans-serif" fill="#F6F1E8">
+
+<!-- 1. 한 줄 가치 -->
+<g class="w w1">
+  <text class="r1 t1" x="80" y="196" font-size="18" letter-spacing="3" fill="#C8963E">DEARBLOOM · 꽃 선물 도우미</text>
+  <text class="r1 t2" x="80" y="290" font-size="60" font-weight="700">누구에게, 어떤 날,</text>
+  <text class="r1 t3" x="80" y="368" font-size="60" font-weight="700">어떤 말을.</text>
+  <text class="r1 t4" x="80" y="444" font-size="24" fill="#F6F1E8" fill-opacity=".65">그 마음에 맞는 꽃을</text>
+  <text class="r1 t4" x="80" y="480" font-size="24" fill="#F6F1E8" fill-opacity=".65">최대 세 가지로 골라 드려요.</text>
+  <circle cx="890" cy="340" r="228" fill="none" stroke="#C8963E" stroke-opacity=".25" stroke-dasharray="2 10"/>
+  <g transform="translate(890 340)">
+    <g class="bloom">
+      <g fill="#8A3448" fill-opacity=".9">
+        <use href="#po"/><use href="#po" transform="rotate(36)"/><use href="#po" transform="rotate(72)"/><use href="#po" transform="rotate(108)"/><use href="#po" transform="rotate(144)"/>
+        <use href="#po" transform="rotate(180)"/><use href="#po" transform="rotate(216)"/><use href="#po" transform="rotate(252)"/><use href="#po" transform="rotate(288)"/><use href="#po" transform="rotate(324)"/>
+      </g>
+      <g fill="#C98A9B" fill-opacity=".85">
+        <use href="#pm" transform="rotate(18)"/><use href="#pm" transform="rotate(63)"/><use href="#pm" transform="rotate(108)"/><use href="#pm" transform="rotate(153)"/>
+        <use href="#pm" transform="rotate(198)"/><use href="#pm" transform="rotate(243)"/><use href="#pm" transform="rotate(288)"/><use href="#pm" transform="rotate(333)"/>
+      </g>
+      <g fill="#A99CC2" fill-opacity=".9">
+        <use href="#pi"/><use href="#pi" transform="rotate(60)"/><use href="#pi" transform="rotate(120)"/><use href="#pi" transform="rotate(180)"/><use href="#pi" transform="rotate(240)"/><use href="#pi" transform="rotate(300)"/>
+      </g>
+      <circle r="28" fill="#C8963E"/><circle r="13" fill="#8A672B"/>
+    </g>
+  </g>
+</g>
+
+<!-- 2. 문제 -->
+<g class="w w2">
+  <text class="r2 t1" x="80" y="150" font-size="18" letter-spacing="3" fill="#C8963E">문제</text>
+  <text class="r2 t2" x="80" y="224" font-size="48" font-weight="700">꽃집 앞에서 자주 멈춰요.</text>
+  <g class="r2 t3">
+    <rect x="80" y="290" width="510" height="110" rx="20" fill="#F6F1E8" fill-opacity=".05" stroke="#F6F1E8" stroke-opacity=".16"/>
+    <circle cx="136" cy="345" r="24" fill="none" stroke="#C8963E" stroke-width="1.5"/>
+    <text x="136" y="354" font-size="24" text-anchor="middle" fill="#C8963E">?</text>
+    <text x="180" y="354" font-size="26">이 꽃, 무슨 뜻이었지?</text>
+  </g>
+  <g class="r2 t4">
+    <rect x="610" y="290" width="510" height="110" rx="20" fill="#F6F1E8" fill-opacity=".05" stroke="#F6F1E8" stroke-opacity=".16"/>
+    <circle cx="666" cy="345" r="24" fill="none" stroke="#C8963E" stroke-width="1.5"/>
+    <text x="666" y="354" font-size="24" text-anchor="middle" fill="#C8963E">!</text>
+    <text x="710" y="354" font-size="26">반려동물이 있는데 괜찮을까?</text>
+  </g>
+  <g class="r2 t5">
+    <rect x="80" y="424" width="510" height="110" rx="20" fill="#F6F1E8" fill-opacity=".05" stroke="#F6F1E8" stroke-opacity=".16"/>
+    <circle cx="136" cy="479" r="24" fill="none" stroke="#C8963E" stroke-width="1.5"/>
+    <text x="136" y="488" font-size="22" text-anchor="middle" fill="#C8963E">₩</text>
+    <text x="180" y="488" font-size="26">예산 안에서 고를 수 있을까?</text>
+  </g>
+  <g class="r2 t6">
+    <rect x="610" y="424" width="510" height="110" rx="20" fill="#F6F1E8" fill-opacity=".05" stroke="#F6F1E8" stroke-opacity=".16"/>
+    <circle cx="666" cy="479" r="24" fill="none" stroke="#C8963E" stroke-width="1.5"/>
+    <path d="M656 490 l4 -12 l14 -14 l8 8 l-14 14 z" fill="none" stroke="#C8963E" stroke-width="1.5"/>
+    <text x="710" y="488" font-size="26">카드엔 뭐라고 쓰지?</text>
+  </g>
+</g>
+
+<!-- 3. 작동 방식 -->
+<g class="w w3">
+  <text class="r3 t1" x="80" y="130" font-size="18" letter-spacing="3" fill="#C8963E">작동 방식</text>
+  <text class="r3 t2" x="80" y="200" font-size="46" font-weight="700">다섯 단계 질문이면 끝나요.</text>
+  <path class="wire" d="M80 400 H1120" stroke="#C8963E" stroke-opacity=".7" stroke-width="2" fill="none"/>
+  <circle class="dot" cx="80" cy="400" r="7" fill="#C98A9B"/>
+  <g class="r3 t3">
+    <rect x="80" y="270" width="236" height="250" rx="18" fill="#141613" stroke="#F6F1E8" stroke-opacity=".16"/>
+    <text x="104" y="316" font-size="28" font-family="Georgia,serif" font-style="italic" fill="#C8963E">01</text>
+    <text x="104" y="362" font-size="24" font-weight="700">다섯 단계 질문</text>
+    <text x="104" y="460" font-size="17" fill="#A99CC2">관계 · 마음 · 받는 사람</text>
+    <text x="104" y="488" font-size="17" fill="#A99CC2">조건 · 확인</text>
+  </g>
+  <g class="r3 t4">
+    <rect x="348" y="270" width="236" height="250" rx="18" fill="#141613" stroke="#F6F1E8" stroke-opacity=".16"/>
+    <text x="372" y="316" font-size="28" font-family="Georgia,serif" font-style="italic" fill="#C8963E">02</text>
+    <text x="372" y="362" font-size="24" font-weight="700">먼저 걸러 내기</text>
+    <text x="372" y="460" font-size="17" fill="#A99CC2">반려동물 독성 · 예산</text>
+    <text x="372" y="488" font-size="17" fill="#A99CC2">싫은 꽃 · 강한 향</text>
+  </g>
+  <g class="r3 t5">
+    <rect x="616" y="270" width="236" height="250" rx="18" fill="#141613" stroke="#F6F1E8" stroke-opacity=".16"/>
+    <text x="640" y="316" font-size="28" font-family="Georgia,serif" font-style="italic" fill="#C8963E">03</text>
+    <text x="640" y="362" font-size="24" font-weight="700">점수·고루 섞기</text>
+    <text x="640" y="460" font-size="17" fill="#A99CC2">이유 · 꽃말 · 이야기를</text>
+    <text x="640" y="488" font-size="17" fill="#A99CC2">붙여 설명</text>
+  </g>
+  <g class="r3 t6">
+    <rect x="884" y="270" width="236" height="250" rx="18" fill="#3A1A24" stroke="#C98A9B"/>
+    <text x="908" y="316" font-size="28" font-family="Georgia,serif" font-style="italic" fill="#C8963E">04</text>
+    <text x="908" y="362" font-size="24" font-weight="700">꽃 3가지</text>
+    <text x="908" y="394" font-size="24" font-weight="700">+ 카드 문구</text>
+    <text x="908" y="460" font-size="17" fill="#C98A9B">어조 · 길이 고르기</text>
+    <text x="908" y="488" font-size="17" fill="#C98A9B">링크로 공유</text>
+  </g>
+  <text class="r3 t7" x="80" y="590" font-size="18" fill="#F6F1E8" fill-opacity=".6">AI 문구가 안 되면 준비된 예문을 보여 줘요.</text>
+</g>
+
+<!-- 4. 핵심 기능 -->
+<g class="w w4">
+  <text class="r4 t1" x="80" y="130" font-size="18" letter-spacing="3" fill="#C8963E">핵심 기능</text>
+  <text class="r4 t2" x="80" y="200" font-size="46" font-weight="700">고르고, 엮고, 알아보고.</text>
+  <g class="r4 t3">
+    <rect x="80" y="250" width="245" height="340" rx="20" fill="#F6F1E8" fill-opacity=".04" stroke="#F6F1E8" stroke-opacity=".16"/>
+    <g fill="none" stroke-width="2">
+      <circle cx="150" cy="308" r="20" stroke="#A99CC2"/><path d="M120 370 q30 -40 60 0" stroke="#A99CC2"/>
+      <circle cx="230" cy="304" r="15" stroke="#C98A9B"/><circle cx="272" cy="304" r="15" stroke="#C98A9B"/>
+      <path d="M208 366 q22 -32 44 0 M250 366 q22 -32 44 0" stroke="#C98A9B"/>
+    </g>
+    <text x="104" y="430" font-size="24" font-weight="700">맞춤 추천</text>
+    <text x="104" y="466" font-size="16" fill-opacity=".65">한 사람씩, 또는</text>
+    <text x="104" y="490" font-size="16" fill-opacity=".65">여럿을 한 다발로</text>
+    <text x="104" y="560" font-size="24" font-family="Georgia,serif" font-style="italic" fill="#C8963E">최대 3가지</text>
+  </g>
+  <g class="r4 t4">
+    <rect x="345" y="250" width="245" height="340" rx="20" fill="#F6F1E8" fill-opacity=".04" stroke="#F6F1E8" stroke-opacity=".16"/>
+    <path d="M467 340 V385" stroke="#263B2E" stroke-width="6"/>
+    <circle cx="467" cy="314" r="30" fill="#8A3448"/>
+    <circle cx="428" cy="338" r="18" fill="#A99CC2"/>
+    <circle cx="506" cy="338" r="18" fill="#C8963E"/>
+    <text x="369" y="430" font-size="24" font-weight="700">꽃다발 스튜디오</text>
+    <text x="369" y="466" font-size="16" fill-opacity=".65">메인 1 + 포인트 2</text>
+    <text x="369" y="490" font-size="16" fill-opacity=".65">색 · 주의점 확인</text>
+    <text x="369" y="560" font-size="24" font-family="Georgia,serif" font-style="italic" fill="#C8963E">1 + 2 + 색</text>
+  </g>
+  <g class="r4 t5">
+    <rect x="610" y="250" width="245" height="340" rx="20" fill="#F6F1E8" fill-opacity=".04" stroke="#F6F1E8" stroke-opacity=".16"/>
+    <g fill="none" stroke="#C8963E" stroke-width="1.5">
+      <rect x="640" y="280" width="54" height="42" rx="6"/><rect x="706" y="280" width="54" height="42" rx="6"/><rect x="772" y="280" width="54" height="42" rx="6"/>
+      <rect x="640" y="332" width="54" height="42" rx="6"/><rect x="706" y="332" width="54" height="42" rx="6"/><rect x="772" y="332" width="54" height="42" rx="6" stroke="#C98A9B"/>
+    </g>
+    <text x="634" y="430" font-size="24" font-weight="700">꽃 도감 · 달력</text>
+    <text x="634" y="466" font-size="16" fill-opacity=".65">이름 · 탄생화 검색</text>
+    <text x="634" y="490" font-size="16" fill-opacity=".65">피는 달로 찾기</text>
+    <text x="634" y="560" font-size="24" font-family="Georgia,serif" font-style="italic" fill="#C8963E">59종</text>
+  </g>
+  <g class="r4 t6">
+    <rect x="875" y="250" width="245" height="340" rx="20" fill="#F6F1E8" fill-opacity=".04" stroke="#F6F1E8" stroke-opacity=".16"/>
+    <g fill="none" stroke="#A99CC2" stroke-width="1.5"><path d="M922 284 h76 v92 h-76 z"/><path d="M998 284 h76 v92 h-76 z"/></g>
+    <g stroke="#F6F1E8" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"><path d="M936 308 h46 M936 326 h36 M936 344 h46 M1012 308 h46 M1012 326 h40 M1012 344 h32"/></g>
+    <text x="899" y="430" font-size="24" font-weight="700">꽃 이야기</text>
+    <text x="899" y="466" font-size="16" fill-opacity=".65">주제 · 과 · 분위기로</text>
+    <text x="899" y="490" font-size="16" fill-opacity=".65">걸러 읽기</text>
+    <text x="899" y="560" font-size="24" font-family="Georgia,serif" font-style="italic" fill="#C8963E">452편</text>
+  </g>
+</g>
+
+<!-- 5. 비밀 편지 -->
+<g class="w w5">
+  <text class="r5 t1" x="80" y="130" font-size="18" letter-spacing="3" fill="#C8963E">비밀 편지</text>
+  <text class="r5 t2" x="80" y="200" font-size="46" font-weight="700">번호로 다시 여는 편지.</text>
+  <text class="r5 t3" x="80" y="244" font-size="20" fill-opacity=".65">쓰고, 고치고, 정한 번호로 다시 열어요.</text>
+  <g class="r5 t3">
+    <rect x="80" y="300" width="340" height="270" rx="16" fill="#F6F1E8"/>
+    <text x="108" y="342" font-size="16" letter-spacing="2" fill="#8A3448">TO. ○○○</text>
+    <g fill="#D8D0C2">
+      <rect class="bar" x="108" y="366" width="270" height="12" rx="6"/>
+      <rect class="bar" x="108" y="394" width="220" height="12" rx="6" style="animation-delay:.25s"/>
+      <rect class="bar" x="108" y="422" width="284" height="12" rx="6" style="animation-delay:.5s"/>
+      <rect class="bar" x="108" y="450" width="180" height="12" rx="6" style="animation-delay:.75s"/>
+      <rect class="bar" x="108" y="478" width="240" height="12" rx="6" style="animation-delay:1s"/>
+    </g>
+    <circle cx="120" cy="538" r="12" fill="#8A3448"/><circle cx="152" cy="538" r="12" fill="#83779C"/><circle cx="184" cy="538" r="12" fill="#C8963E"/><circle cx="216" cy="538" r="12" fill="#263B2E"/>
+  </g>
+  <text class="r5 t4" x="600" y="378" font-size="18" text-anchor="middle" fill-opacity=".65">편지 번호</text>
+  <g fill="#C8963E" fill-opacity=".1" stroke="#C8963E" stroke-width="1.5">
+    <rect class="r5 t4" x="472" y="400" width="36" height="48" rx="8"/>
+    <rect class="r5 t5" x="516" y="400" width="36" height="48" rx="8"/>
+    <rect class="r5 t5" x="560" y="400" width="36" height="48" rx="8"/>
+    <rect class="r5 t6" x="604" y="400" width="36" height="48" rx="8"/>
+    <rect class="r5 t6" x="648" y="400" width="36" height="48" rx="8"/>
+    <rect class="r5 t7" x="692" y="400" width="36" height="48" rx="8"/>
+  </g>
+  <g fill="#C8963E">
+    <circle class="r5 t4" cx="490" cy="424" r="5"/><circle class="r5 t5" cx="534" cy="424" r="5"/><circle class="r5 t5" cx="578" cy="424" r="5"/>
+    <circle class="r5 t6" cx="622" cy="424" r="5"/><circle class="r5 t6" cx="666" cy="424" r="5"/><circle class="r5 t7" cx="710" cy="424" r="5"/>
+  </g>
+  <path class="r5 t8" d="M570 486 H622 M612 477 L624 486 L612 495" stroke="#C8963E" stroke-width="2.5" fill="none"/>
+  <g class="r5 t5">
+    <g class="lift">
+      <rect x="840" y="330" width="240" height="150" rx="10" fill="#F6F1E8"/>
+      <path d="M868 366 h150 M868 390 h120 M868 414 h140" stroke="#D8D0C2" stroke-width="9" stroke-linecap="round"/>
+    </g>
+    <rect x="810" y="390" width="300" height="170" rx="14" fill="#5C2230"/>
+    <path d="M810 398 L960 484 L1110 398" fill="none" stroke="#8A3448" stroke-width="3"/>
+    <path class="flap" d="M810 390 L960 480 L1110 390 Z" fill="#4A2030"/>
+    <circle cx="960" cy="466" r="14" fill="#C8963E"/>
+  </g>
+</g>
+
+<!-- 6. 기술 스택 + 저장소 -->
+<g class="w w6">
+  <circle class="ring" cx="600" cy="300" r="250" fill="none" stroke="#C8963E" stroke-opacity=".25"/>
+  <text class="r6 t1" x="600" y="236" font-size="96" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-style="italic">DearBloom</text>
+  <text class="r6 t2" x="600" y="292" font-size="24" text-anchor="middle" fill="#C98A9B">마음에 맞는 꽃과 한 줄의 말</text>
+  <g class="r6 t3" font-size="19" text-anchor="middle">
+    <rect x="163" y="352" width="150" height="46" rx="23" fill="#F6F1E8" fill-opacity=".05" stroke="#F6F1E8" stroke-opacity=".2"/><text x="238" y="382">Next.js 16</text>
+    <rect x="329" y="352" width="130" height="46" rx="23" fill="#F6F1E8" fill-opacity=".05" stroke="#F6F1E8" stroke-opacity=".2"/><text x="394" y="382">React 19</text>
+    <rect x="475" y="352" width="150" height="46" rx="23" fill="#F6F1E8" fill-opacity=".05" stroke="#F6F1E8" stroke-opacity=".2"/><text x="550" y="382">TypeScript</text>
+    <rect x="641" y="352" width="190" height="46" rx="23" fill="#F6F1E8" fill-opacity=".05" stroke="#F6F1E8" stroke-opacity=".2"/><text x="736" y="382">Tailwind CSS 4</text>
+    <rect x="847" y="352" width="190" height="46" rx="23" fill="#F6F1E8" fill-opacity=".05" stroke="#F6F1E8" stroke-opacity=".2"/><text x="942" y="382">GSAP · Three.js</text>
+  </g>
+  <g class="r6 t4" font-size="19" text-anchor="middle">
+    <rect x="299" y="414" width="190" height="46" rx="23" fill="#F6F1E8" fill-opacity=".05" stroke="#C8963E" stroke-opacity=".6"/><text x="394" y="444">CSV 12개 + Zod</text>
+    <rect x="505" y="414" width="180" height="46" rx="23" fill="#F6F1E8" fill-opacity=".05" stroke="#C8963E" stroke-opacity=".6"/><text x="595" y="444">Vitest · ESLint</text>
+    <rect x="701" y="414" width="200" height="46" rx="23" fill="#F6F1E8" fill-opacity=".05" stroke="#C8963E" stroke-opacity=".6"/><text x="801" y="444">Netlify 정적 데모</text>
+  </g>
+  <text class="r6 t5" x="600" y="548" font-size="22" text-anchor="middle" fill-opacity=".6" letter-spacing="1">github.com/jhsoo0211/dearbloom</text>
+</g>
+
+<!-- 움직임 줄이기: 요약 한 장 -->
+<g class="sum">
+  <text x="80" y="150" font-size="18" letter-spacing="3" fill="#C8963E">DEARBLOOM · 꽃 선물 도우미</text>
+  <text x="80" y="244" font-size="84" font-family="Georgia,'Times New Roman',serif" font-style="italic">DearBloom</text>
+  <text x="80" y="300" font-size="26" fill-opacity=".7">마음에 맞는 꽃을 최대 세 가지로</text>
+  <g font-size="22">
+    <text x="80" y="380"><tspan fill="#C8963E" font-weight="700">추천 </tspan>다섯 단계 질문 → 꽃 3가지 + 카드 문구</text>
+    <text x="80" y="424"><tspan fill="#C8963E" font-weight="700">꽃다발 </tspan>메인 1 + 포인트 2 + 색</text>
+    <text x="80" y="468"><tspan fill="#C8963E" font-weight="700">도감 </tspan>꽃 59종 · 계절 달력 · 이야기 452편</text>
+    <text x="80" y="512"><tspan fill="#C8963E" font-weight="700">편지 </tspan>정한 번호로 다시 여는 비밀 편지</text>
+  </g>
+  <text x="80" y="590" font-size="18" fill-opacity=".55">Next.js 16 · React 19 · TypeScript · CSV + Zod</text>
+  <g transform="translate(960 360) scale(.62)">
+    <g fill="#8A3448" fill-opacity=".9"><use href="#po"/><use href="#po" transform="rotate(45)"/><use href="#po" transform="rotate(90)"/><use href="#po" transform="rotate(135)"/><use href="#po" transform="rotate(180)"/><use href="#po" transform="rotate(225)"/><use href="#po" transform="rotate(270)"/><use href="#po" transform="rotate(315)"/></g>
+    <g fill="#A99CC2" fill-opacity=".9"><use href="#pi" transform="rotate(22)"/><use href="#pi" transform="rotate(112)"/><use href="#pi" transform="rotate(202)"/><use href="#pi" transform="rotate(292)"/></g>
+    <circle r="28" fill="#C8963E"/>
+  </g>
+</g>
+
+</g>
+<rect class="prog" x="0" y="671" width="1200" height="4" fill="#C8963E" fill-opacity=".7"/>
+</svg>

@@ -1,35 +1,13 @@
 'use client';
 
-/**
- * 편지 입구 — 번호로 열기(위) · 내가 만든 편지(아래).
- *
- * ── 이 화면이 먼저 말해야 하는 것 (design-spec §1.5o) ────────────────
- * 편지는 만든 사람의 브라우저에만 있다. 그래서 번호를 받아 찾아온 사람이 **올바른 번호를
- * 넣어도 그 기기에서는 열리지 않는다.** 그 사실을 말하지 않으면 이 화면은 없는 문 앞에
- * 사람을 세워 두고 오타를 의심하게 만든다(2026-08-17 감사 P0-1).
- *   ⚠ 기기 제약 고지(`LETTER_DEVICE_NOTICE`)는 **편지 목록 유무와 무관하게**, 번호를 넣어
- *     보기 **전에** 선다. 예전처럼 `mine.length > 0` 분기 안으로 옮기지 마라 — 그 자리는
- *     이 문장이 가장 필요한 사람(편지를 만든 적 없는 수신자)에게만 보이지 않는 자리다.
- *   문구 원본은 전부 `copy.ts` 다. 여기서 새로 짓지 않는다.
- *
- * ── 연속 오입력 뒤의 짧은 기다림 ─────────────────────────────────────
- * 다섯 번 연달아 어긋나면 잠깐 멈춘다. **이 기다림은 보안이 아니다** — 같은 브라우저에서
- * 새로고침 한 번이면 풀린다. 그럼에도 두는 이유는 두 가지다. 하나는 습관이고(진짜 방어는
- * 서버가 들어야 한다 — `db/migrations/0009_letters.sql` §2 의 bcrypt·시도 기록), 다른 하나는
- * 사람이다. 다섯 번 틀렸다면 대개 번호를 잘못 옮겨 적은 것이라, 여섯 번째를 더 치는 것보다
- * 한 번 다시 보는 편이 빠르다. 그래서 문구도 잠금이 아니라 권유다.
- *   기다림은 그대로 두되 **그 문구도 기기 제약을 함께 말한다** — 기다렸다 다시 넣어도
- *   열리지 않는 경우가 있다는 것을 숨기면 기다림 자체가 두 번째 거짓말이 된다.
- *
- * ⚠ 못 찾은 이유를 나누어 말하지 않는다("형식이 틀렸어요" 같은 힌트 금지 —
- *   `store.findByCode` 가 같은 이유로 형식 오류도 null 로 답한다).
- */
+/** 편지 번호로 열고 저장한다. 저장 위치 안내는 선택된 저장소에 맞춘다. */
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 
 import { LETTER_LIMITS, type Letter } from '@/lib/letters/types';
-import { createLocalLetterStore } from '@/lib/letters/store';
+import { LetterStoreError } from '@/lib/letters/store';
+import { createLetterStore } from '@/lib/letters/supabase-store';
 import LetterReveal from './LetterReveal';
 import {
   LETTER_DEVICE_NOTICE,
@@ -61,10 +39,12 @@ function formatDay(iso: string): string {
 }
 
 export default function LetterEntrance({ flowers }: LetterEntranceProps) {
-  const store = useMemo(() => createLocalLetterStore(), []);
+  const store = useMemo(() => createLetterStore(), []);
 
   const [code, setCode] = useState('');
   const [gateError, setGateError] = useState('');
+  const [opening, setOpening] = useState(false);
+  const [listError, setListError] = useState('');
   const [misses, setMisses] = useState(0);
   const [waitLeft, setWaitLeft] = useState(0);
 
@@ -107,6 +87,8 @@ export default function LetterEntrance({ flowers }: LetterEntranceProps) {
       if (!alive) return;
       setMine(rows);
       setLoaded(true);
+    }).catch(() => {
+      if (alive) setListError('내가 만든 편지를 불러오지 못했어요. 페이지를 새로고침해 주세요.');
     });
     return () => {
       alive = false;
@@ -126,21 +108,28 @@ export default function LetterEntrance({ flowers }: LetterEntranceProps) {
 
   async function onOpen(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (waitLeft > 0) return;
+    if (waitLeft > 0 || opening) return;
+    setOpening(true);
+    setGateError('');
+    try {
+      const found = await store.findByCode(code);
+      if (found) {
+        setGateError('');
+        setMisses(0);
+        setCode('');
+        setOpened({ letter: found, own: false });
+        return;
+      }
 
-    const found = await store.findByCode(code);
-    if (found) {
-      setGateError('');
-      setMisses(0);
-      setCode('');
-      setOpened({ letter: found, own: false });
-      return;
+      const missed = misses + 1;
+      setMisses(missed);
+      setGateError(LETTER_NOT_FOUND);
+      if (missed >= MISS_LIMIT) setWaitLeft(WAIT_SECONDS);
+    } catch (error) {
+      setGateError(error instanceof LetterStoreError ? error.message : '편지를 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.');
+    } finally {
+      setOpening(false);
     }
-
-    const missed = misses + 1;
-    setMisses(missed);
-    setGateError(LETTER_NOT_FOUND);
-    if (missed >= MISS_LIMIT) setWaitLeft(WAIT_SECONDS);
   }
 
   async function onRevealCode(id: string) {
@@ -150,14 +139,19 @@ export default function LetterEntrance({ flowers }: LetterEntranceProps) {
   }
 
   async function onDelete(id: string) {
-    await store.remove(id);
-    setPendingDelete(null);
-    setShownCodes((previous) => {
-      const next = { ...previous };
-      delete next[id];
-      return next;
-    });
-    await refresh();
+    setListError('');
+    try {
+      await store.remove(id);
+      setPendingDelete(null);
+      setShownCodes((previous) => {
+        const next = { ...previous };
+        delete next[id];
+        return next;
+      });
+      await refresh();
+    } catch {
+      setListError('편지를 지우지 못했어요. 잠시 뒤에 다시 시도해 주세요.');
+    }
   }
 
   const openedFlower = opened
@@ -201,14 +195,14 @@ export default function LetterEntrance({ flowers }: LetterEntranceProps) {
               maxLength={LETTER_LIMITS.codeMax}
               placeholder="편지 번호"
               value={code}
-              disabled={waitLeft > 0}
+              disabled={waitLeft > 0 || opening}
               onChange={(event) => {
                 setCode(event.target.value.toUpperCase());
                 setGateError('');
               }}
             />
-            <button type="submit" className={styles.btn} disabled={waitLeft > 0}>
-              열기
+            <button type="submit" className={styles.btn} disabled={waitLeft > 0 || opening}>
+              {opening ? '찾는 중…' : '열기'}
             </button>
           </div>
         </form>
@@ -271,6 +265,7 @@ export default function LetterEntrance({ flowers }: LetterEntranceProps) {
           </Link>
         </div>
 
+        {listError ? <p className={styles.fieldError} role="alert">{listError}</p> : null}
         {mine.length > 0 ? (
           <>
             <h3 className={styles.label} id="letter-list-title">

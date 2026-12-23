@@ -7,22 +7,7 @@ import { buildLetterFlowers } from '@/components/letter/data';
 import styles from '@/components/letter/letter.module.css';
 import { loadCatalog } from '@/lib/data/catalog';
 
-/**
- * `/letter` — 비밀 편지의 입구.
- *
- * 위는 **여는 문**(편지 번호를 아는 사람), 아래는 **쓰는 문**(편지를 만들 사람)이다.
- * 두 사람이 같은 주소로 오는 화면이라 위계가 흔들리면 안 된다 — 받은 사람은 번호를 들고
- * 오므로 그 칸이 첫 화면 맨 위에 선다.
- *
- * · 꽃 목록은 서버가 통째로 확정해 내려보낸다(`loadCatalog()` → 이름·대표 꽃말·실사·도판).
- *   클라이언트는 카탈로그도 라벨 사전도 갖지 않는다(/stories·/flowers 와 같은 규율).
- * · 편지 자체는 **서버가 모른다.** 지금 단계에서 편지는 그 브라우저의 저장소에만 있다
- *   (`src/lib/letters/store.ts` 머리말). 그래서 이 페이지는 정적으로 서고, 편지를 읽고 쓰는
- *   일은 전부 클라이언트에서 일어난다.
- *   ⚠ 그 사실을 **인트로와 메타데이터도 함께** 말한다(design-spec §1.5o). 화면 안쪽만
- *     정직하고 들어오는 문이 "번호만 알면 열려요" 라고 말하면 같은 거짓말이다.
- * · `revalidate = 3600` — `content/*.csv` 는 배포에 고정된 읽기 전용 데이터다.
- */
+/** Public shells contain no private letters. Browser sessions load letters after mounting. */
 
 export const revalidate = 3600;
 

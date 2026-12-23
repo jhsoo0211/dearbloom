@@ -89,8 +89,19 @@ export interface StoredLetter extends Letter {
 /** `save()` 의 입력. `id` 가 있으면 고쳐 쓰기, 없으면 새 편지다. */
 export interface SaveLetterInput extends LetterContent {
   id?: string;
-  /** 사용자가 정하거나 `createLetterCode()` 가 만들어 준 평문 번호. */
-  code: string;
+  /**
+   * 사용자가 정하거나 `createLetterCode()` 가 만들어 준 평문 번호 — **기기 저장에서만** 쓴다.
+   * 서버 저장은 이 값을 보지 않는다. 번호를 정해 보낼 수 있으면 "이미 쓰는 번호" 라는
+   * 답이 곧 남의 편지 번호를 알려 주는 창구가 되기 때문이다(0014 의 save_letter).
+   */
+  code?: string;
+  /** 고쳐 쓰면서 새 번호를 받는다 — **서버 저장에서만** 쓴다. 없으면 번호는 그대로다. */
+  newCode?: boolean;
+}
+
+/** `save()` 의 답. `code` 는 서버가 **방금 만든** 번호이고, 이때 한 번만 온다. */
+export interface SavedLetter extends Letter {
+  code?: string;
 }
 
 /**
@@ -104,7 +115,7 @@ export interface LetterStore {
   list(): Promise<Letter[]>;
   get(id: string): Promise<Letter | null>;
   /** 새로 쓰거나 고쳐 쓴다. 검증에 걸리면 zod 오류가, 규칙에 걸리면 위 오류가 나간다. */
-  save(input: SaveLetterInput): Promise<Letter>;
+  save(input: SaveLetterInput): Promise<SavedLetter>;
   /** 지웠으면 true, 그런 편지가 없었으면 false. */
   remove(id: string): Promise<boolean>;
   /** 번호로 편지 한 통을 찾는다. 못 찾으면 null(왜 못 찾았는지는 말하지 않는다). */

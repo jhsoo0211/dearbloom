@@ -15,20 +15,44 @@ create table public.letter_open_limits (
 alter table public.letter_open_limits enable row level security;
 revoke all on public.letter_open_limits from anon, authenticated;
 
-create or replace function public.save_letter(p_id uuid, p_code text, p_payload jsonb)
-returns table (id uuid, payload jsonb, created_at timestamptz, updated_at timestamptz)
+-- 31^10 (about 8.2e14) codes. Same alphabet as LETTER_CODE_ALPHABET in the app.
+-- Bytes >= 248 are discarded so every letter is equally likely (248 = 31 * 8).
+create or replace function public.new_letter_code()
+returns text language plpgsql volatile set search_path = '' as $$
+declare
+  v_alphabet constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  v_code text := '';
+  v_byte integer;
+begin
+  while length(v_code) < 10 loop
+    v_byte := get_byte(extensions.gen_random_bytes(1), 0);
+    if v_byte < 248 then
+      v_code := v_code || substr(v_alphabet, v_byte % 31 + 1, 1);
+    end if;
+  end loop;
+  return v_code;
+end;
+$$;
+revoke all on function public.new_letter_code() from public, anon, authenticated;
+
+-- The caller never supplies a code. If it could, "this code is taken" would tell
+-- anyone which codes open someone else's letter. Collisions are retried here and
+-- never reported. The plaintext code is returned once, only when it was issued.
+--   p_id null                     new letter, new code
+--   p_id set, p_new_code false    edit, code unchanged (code column is null)
+--   p_id set, p_new_code true     edit, new code; the old one stops working
+drop function if exists public.save_letter(uuid, text, jsonb);
+create or replace function public.save_letter(p_id uuid, p_payload jsonb, p_new_code boolean default false)
+returns table (id uuid, payload jsonb, created_at timestamptz, updated_at timestamptz, code text)
 language plpgsql security definer set search_path = '' as $$
 declare
   v_owner uuid := auth.uid();
-  v_code text := upper(btrim(p_code));
+  v_code text;
   v_hash text;
   v_id uuid;
   v_field text;
 begin
   if v_owner is null then raise insufficient_privilege; end if;
-  if v_code is null or v_code !~ '^[A-Z0-9]{10,12}$' then
-    raise exception 'invalid code' using errcode = '22023';
-  end if;
   if p_payload is null or jsonb_typeof(p_payload) <> 'object' then
     raise exception 'invalid payload' using errcode = '22023';
   end if;
@@ -61,26 +85,37 @@ begin
   if p_id is null and (select count(*) from public.letters l where l.owner_uid = v_owner) >= 50 then
     raise exception 'letter limit' using errcode = 'P0001';
   end if;
-  v_hash := encode(sha256(convert_to(v_code, 'UTF8')), 'hex');
-  -- Legacy bcrypt codes were never indexed by their normalized value.
-  if exists (select 1 from public.letters l
-    where l.code_hash like '$2%' and (p_id is null or l.id <> p_id)
-      and l.code_hash = extensions.crypt(v_code, l.code_hash)) then
-    raise unique_violation;
-  end if;
-  if p_id is null then
-    insert into public.letters (owner_uid, code_hash, payload)
-    values (v_owner, v_hash, p_payload) returning letters.id into v_id;
-  else
-    update public.letters l set code_hash = v_hash, payload = p_payload
+  if p_id is not null and not coalesce(p_new_code, false) then
+    update public.letters l set payload = p_payload
     where l.id = p_id and l.owner_uid = v_owner returning l.id into v_id;
+  else
+    for v_attempt in 1..5 loop
+      v_code := public.new_letter_code();
+      v_hash := encode(sha256(convert_to(v_code, 'UTF8')), 'hex');
+      -- Legacy bcrypt codes were never indexed by their normalized value.
+      continue when exists (select 1 from public.letters l
+        where l.code_hash like '$2%' and l.code_hash = extensions.crypt(v_code, l.code_hash));
+      begin
+        if p_id is null then
+          insert into public.letters (owner_uid, code_hash, payload)
+          values (v_owner, v_hash, p_payload) returning letters.id into v_id;
+        else
+          update public.letters l set code_hash = v_hash, payload = p_payload
+          where l.id = p_id and l.owner_uid = v_owner returning l.id into v_id;
+        end if;
+        exit;
+      exception when unique_violation then
+        v_id := null;
+      end;
+    end loop;
+    if v_id is null then raise exception 'code unavailable' using errcode = '55000'; end if;
   end if;
-  return query select l.id, l.payload, l.created_at, l.updated_at
+  return query select l.id, l.payload, l.created_at, l.updated_at, v_code
     from public.letters l where l.id = v_id;
 end;
 $$;
-revoke all on function public.save_letter(uuid, text, jsonb) from public, anon, authenticated;
-grant execute on function public.save_letter(uuid, text, jsonb) to authenticated;
+revoke all on function public.save_letter(uuid, jsonb, boolean) from public, anon, authenticated;
+grant execute on function public.save_letter(uuid, jsonb, boolean) to authenticated;
 
 -- Replace the previously unthrottled public entry point, including its grants.
 drop function public.open_letter(text);

@@ -9,5 +9,3 @@ export function hasSupabaseLetterEnv(): boolean {
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim(),
   );
 }
-
-export const REMOTE_LETTER_CODE_MIN = 10;

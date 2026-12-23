@@ -18,6 +18,7 @@ Supabase Postgres schema for dearbloom. Target: **Postgres 15+** (`gen_random_uu
 | `migrations/0010_birth_flowers.sql` | `birth_flowers` (366-day birth-flower table) with public-read RLS and an optional FK into `flowers` |
 | `migrations/0011_birth_photos_stories.sql` | `birth_photos` (one photo per calendar day, FK on `(month, day)`, license allow-list CHECK) and `birth_stories` (stories owned by `name_ko`, not a flower id) — both public-read |
 | `migrations/0012_reads.sql` | `reads` (the 「읽을거리」 link ledger — external articles, guides, trends, and dated events) with public-read RLS, a `tags` GIN index, and the dates-belong-to-events-only CHECK |
+| `migrations/0014_letters_live.sql` | Server-side letters: `save_letter(id, payload, new_code)` issues the 10-character code itself (callers can never submit one), `open_letter(code)` allows 10 tries per session per 10 minutes, and direct writes to `letters` are revoked |
 | `seed/` | CSV → SQL seed data (loaded after the migrations; `npm run seed -- --apply` upserts every table) |
 
 ## How to apply

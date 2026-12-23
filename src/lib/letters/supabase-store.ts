@@ -1,17 +1,17 @@
 /** Supabase letters. RPCs validate codes and permissions; provider errors never expose payloads. */
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { hasSupabaseLetterEnv, usesRemoteLetters, REMOTE_LETTER_CODE_MIN } from './config';
-import { createLetterSession } from './session';
+import { hasSupabaseLetterEnv, usesRemoteLetters } from './config';
+import { createLetterSession, hasLetterSession } from './session';
 export { hasSupabaseLetterEnv } from './config';
 
 import {
-  LetterCodeTakenError,
   LetterNotFoundError,
   LetterStoreError,
   createLocalLetterStore,
   type LetterStore,
   type SaveLetterInput,
+  type SavedLetter,
 } from './store';
 import {
   letterCodeSchema,
@@ -37,8 +37,6 @@ export class LetterRemoteError extends LetterStoreError {
     this.code = code;
   }
 }
-
-const CODE_TAKEN_SQLSTATE = '23505';
 
 export interface SupabaseErrorLike {
   message: string;
@@ -79,6 +77,9 @@ const letterRowSchema = z.object({
   updated_at: z.string().nullish(),
 });
 
+/** `save_letter` 가 번호를 새로 만들었을 때만 채워 보내는 칸. */
+const issuedCodeSchema = z.object({ code: letterCodeSchema.nullish() });
+
 function toLetter(row: unknown): Letter | null {
   const parsedRow = letterRowSchema.safeParse(row);
   if (!parsedRow.success) return null;
@@ -110,11 +111,13 @@ function raise(error: SupabaseErrorLike): never {
 export function createSupabaseLetterStore(
   client: SupabaseLetterClient,
   ensureSession: () => Promise<void> = async () => {},
+  hasSession: () => Promise<boolean> = async () => true,
 ): LetterStore {
   return {
     async list(): Promise<Letter[]> {
-      await ensureSession();
-      // RLS 가 소유자 행으로 좁힌다(0009 §1) — 로그인 전에는 언제나 빈 목록이다.
+      // 세션이 없으면 내 편지도 없다. 목록을 보려고 로그인을 만들지 않는다.
+      if (!(await hasSession())) return [];
+      // RLS 가 소유자 행으로 좁힌다(0009 §1).
       const { data, error } = await client
         .from(LETTERS_TABLE)
         .select(LETTER_COLUMNS)
@@ -131,7 +134,7 @@ export function createSupabaseLetterStore(
     },
 
     async get(id: string): Promise<Letter | null> {
-      await ensureSession();
+      if (!(await hasSession())) return null;
       const { data, error } = await client
         .from(LETTERS_TABLE)
         .select(LETTER_COLUMNS)
@@ -141,7 +144,7 @@ export function createSupabaseLetterStore(
       return data ? toLetter(data) : null;
     },
 
-    async save(input: SaveLetterInput): Promise<Letter> {
+    async save(input: SaveLetterInput): Promise<SavedLetter> {
       // 화면이 이미 한 번 검증하지만 여기서도 한다 — 저장소를 지난 값은 다음에 그대로
       // 화면으로 돌아 나온다(localStorage 어댑터와 같은 이유).
       const content = letterContentSchema.parse({
@@ -152,22 +155,15 @@ export function createSupabaseLetterStore(
         theme: input.theme,
         signature: input.signature,
       });
-      // 번호는 정규화만 해서 넘긴다. **해시는 서버가 만든다**(머리말 a) —
-      // 클라이언트가 만든 해시를 받아 주는 순간 번호 검사가 클라이언트 몫이 된다.
-      const code = letterCodeSchema.parse(input.code);
-
-      if (code.length < REMOTE_LETTER_CODE_MIN) {
-        throw new LetterStoreError(`편지 번호는 영문과 숫자로 ${REMOTE_LETTER_CODE_MIN}~12자로 정해 주세요.`);
-      }
+      // 번호는 넘기지 않는다. **서버가 만들고**, 새로 만든 때에만 한 번 돌려준다.
       await ensureSession();
       const { data, error } = await client.rpc(SAVE_LETTER_RPC, {
         p_id: input.id ?? null,
-        p_code: code,
         p_payload: content,
+        p_new_code: input.newCode ?? false,
       });
 
       if (error) {
-        if (error.code === CODE_TAKEN_SQLSTATE) throw new LetterCodeTakenError();
         if (error.code === 'P0001') throw new LetterStoreError('간직할 수 있는 편지가 가득 찼어요. 이전 편지를 정리해 주세요.');
         raise(error);
       }
@@ -180,12 +176,16 @@ export function createSupabaseLetterStore(
       }
 
       const letter = toLetter(row);
-      if (!letter) throw new LetterRemoteError(null);
-      return letter;
+      const issued = issuedCodeSchema.safeParse(row);
+      if (!letter || !issued.success) throw new LetterRemoteError(null);
+      const { code } = issued.data;
+      // 새 편지인데 번호가 오지 않았다면 열 길이 없는 편지다 — 성공이라고 말하지 않는다.
+      if (!code && (!input.id || input.newCode)) throw new LetterRemoteError(null);
+      return code ? { ...letter, code } : letter;
     },
 
     async remove(id: string): Promise<boolean> {
-      await ensureSession();
+      if (!(await hasSession())) return false;
       // `select('id')` 를 붙여야 "정말 지워졌는지" 를 알 수 있다 — 붙이지 않으면
       // 남의 편지를 지우려다 RLS 에 막힌 것과 성공이 같은 응답으로 온다.
       const { data, error } = await client
@@ -234,6 +234,7 @@ export function createLetterStore(): LetterStore {
     remoteStore = createSupabaseLetterStore(
       client as unknown as SupabaseLetterClient,
       createLetterSession(client.auth),
+      () => hasLetterSession(client.auth),
     );
   }
   return remoteStore;

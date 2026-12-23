@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   LETTER_COLUMNS,
@@ -12,14 +12,14 @@ import {
   type SupabaseLetterClient,
   type SupabaseResponse,
 } from '@/lib/letters/supabase-store';
-import { LetterCodeTakenError, LetterNotFoundError } from '@/lib/letters/store';
+import { LetterNotFoundError } from '@/lib/letters/store';
 
 /**
  * Supabase 어댑터의 그물 — **네트워크를 타지 않는다**(가짜 클라이언트).
  *
  * 여기서 지키는 것은 다섯이다:
  *   · 0009 가 정한 문으로만 드나드는가 (읽기 = open_letter RPC, 소유자 조회 = letters 표)
- *   · 번호를 **서버로 넘기기만** 하는가 (해시를 클라이언트가 만들지 않는다)
+ *   · 저장할 때 번호를 보내지 않는가 (번호는 서버가 만들고 한 번만 돌려준다)
  *   · 틀린 번호에 아무것도 흘리지 않는가 (형식 오류면 서버를 부르지도 않는다)
  *   · 서버 오류 메시지가 화면으로 새지 않는가 (편지 본문이 딸려 올 수 있다)
  *   · env 가 채워져도 저장소를 바꾸지 않는가 (전환은 auth 붙는 날)
@@ -102,7 +102,8 @@ const PAYLOAD = {
   signature: '수호',
 } as const;
 
-const DRAFT = { ...PAYLOAD, code: 'HANBIT2345' };
+const DRAFT = { ...PAYLOAD };
+const ISSUED = 'HANBK23456';
 
 function row(overrides: Record<string, unknown> = {}) {
   return {
@@ -169,38 +170,65 @@ describe('소유자 조회 — letters 표 (RLS 가 owner 로 좁힌다)', () =>
  * 쓰기
  * ------------------------------------------------------------------ */
 
-describe('save — 번호는 서버가 해시한다', () => {
-  it('save_letter RPC 에 정규화한 번호와 본문을 넘긴다', async () => {
-    const fake = fakeClient({ rpc: { [SAVE_LETTER_RPC]: { data: [row()], error: null } } });
-    const saved = await createSupabaseLetterStore(fake.client).save({ ...DRAFT, code: ' hanbit2345 ' });
+describe('세션 — 구경만 한 사람에게 로그인을 만들지 않는다', () => {
+  it('세션이 없으면 목록·한 통·삭제는 서버를 부르지 않는다', async () => {
+    const fake = fakeClient({ table: { data: [row()], error: null } });
+    const ensure = vi.fn(async () => {});
+    const store = createSupabaseLetterStore(fake.client, ensure, async () => false);
 
-    expect(fake.rpcCalls).toHaveLength(1);
-    const call = fake.rpcCalls[0];
-    expect(call?.fn).toBe(SAVE_LETTER_RPC);
-    expect(call?.args.p_id).toBeNull();
-    // 대문자·공백 정규화만 하고 넘긴다 — 해시는 서버(pgcrypto)가 만든다.
-    expect(call?.args.p_code).toBe('HANBIT2345');
-    expect(call?.args.p_payload).toEqual(expect.objectContaining({ body: PAYLOAD.body }));
-    // 해시로 보이는 값을 클라이언트가 만들어 보내지 않는다.
-    expect(JSON.stringify(call?.args)).not.toContain('$2');
+    expect(await store.list()).toEqual([]);
+    expect(await store.get('letter-1')).toBeNull();
+    expect(await store.remove('letter-1')).toBe(false);
+    expect(ensure).not.toHaveBeenCalled();
+    expect(fake.steps).toEqual([]);
+  });
 
+  it('편지를 열거나 저장할 때에만 세션을 만든다', async () => {
+    const fake = fakeClient({
+      rpc: { [SAVE_LETTER_RPC]: { data: [row({ code: ISSUED })], error: null } },
+    });
+    const ensure = vi.fn(async () => {});
+    const store = createSupabaseLetterStore(fake.client, ensure, async () => false);
+
+    await store.findByCode(ISSUED);
+    expect(ensure).toHaveBeenCalledTimes(1);
+    await store.save({ ...DRAFT });
+    expect(ensure).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('save — 번호는 서버가 만든다', () => {
+  it('본문만 넘기고, 서버가 만든 번호를 받아 온다', async () => {
+    const fake = fakeClient({
+      rpc: { [SAVE_LETTER_RPC]: { data: [row({ code: ISSUED })], error: null } },
+    });
+    // 번호를 끼워 넣어도 서버로 나가지 않는다 — 나가는 순간 남의 번호를 떠보는 창구가 된다.
+    const saved = await createSupabaseLetterStore(fake.client).save({ ...DRAFT, code: 'MYCHOICE22' });
+
+    expect(fake.rpcCalls).toEqual([
+      { fn: SAVE_LETTER_RPC, args: { p_id: null, p_payload: expect.objectContaining(PAYLOAD), p_new_code: false } },
+    ]);
+    expect(JSON.stringify(fake.rpcCalls)).not.toContain('MYCHOICE22');
     expect(saved.id).toBe('letter-1');
+    expect(saved.code).toBe(ISSUED);
     expect(saved).not.toHaveProperty('codeHash');
   });
 
-  it('고쳐 쓸 때는 편지 id 를 함께 넘긴다', async () => {
-    const fake = fakeClient({ rpc: { [SAVE_LETTER_RPC]: { data: [row()], error: null } } });
-    await createSupabaseLetterStore(fake.client).save({ ...DRAFT, id: 'letter-1' });
-    expect(fake.rpcCalls[0]?.args.p_id).toBe('letter-1');
+  it('고쳐 쓸 때는 번호를 그대로 두고, 청할 때만 새 번호를 받는다', async () => {
+    const kept = fakeClient({ rpc: { [SAVE_LETTER_RPC]: { data: [row({ code: null })], error: null } } });
+    const letter = await createSupabaseLetterStore(kept.client).save({ ...DRAFT, id: 'letter-1' });
+    expect(kept.rpcCalls[0]?.args).toMatchObject({ p_id: 'letter-1', p_new_code: false });
+    expect(letter).not.toHaveProperty('code');
+
+    const renewed = fakeClient({ rpc: { [SAVE_LETTER_RPC]: { data: [row({ code: ISSUED })], error: null } } });
+    const next = await createSupabaseLetterStore(renewed.client).save({ ...DRAFT, id: 'letter-1', newCode: true });
+    expect(renewed.rpcCalls[0]?.args).toMatchObject({ p_id: 'letter-1', p_new_code: true });
+    expect(next.code).toBe(ISSUED);
   });
 
-  it('번호가 이미 쓰이고 있으면(23505) 번호 오류로 옮긴다', async () => {
-    const fake = fakeClient({
-      rpc: { [SAVE_LETTER_RPC]: { data: null, error: { message: 'code taken', code: '23505' } } },
-    });
-    await expect(createSupabaseLetterStore(fake.client).save({ ...DRAFT })).rejects.toBeInstanceOf(
-      LetterCodeTakenError,
-    );
+  it('새 편지에 번호가 오지 않으면 저장했다고 말하지 않는다', async () => {
+    const fake = fakeClient({ rpc: { [SAVE_LETTER_RPC]: { data: [row()], error: null } } });
+    await expect(createSupabaseLetterStore(fake.client).save({ ...DRAFT })).rejects.toBeInstanceOf(LetterRemoteError);
   });
 
   it('고쳐 쓰려던 편지가 없으면(0행) 찾지 못했다고 말한다', async () => {
@@ -225,11 +253,9 @@ describe('save — 번호는 서버가 해시한다', () => {
     expect((error as LetterRemoteError).code).toBe('23514');
   });
 
-  it('형식이 어긋난 번호는 서버까지 가지 않는다', async () => {
+  it('내용이 어긋난 편지는 서버까지 가지 않는다', async () => {
     const fake = fakeClient();
-    await expect(
-      createSupabaseLetterStore(fake.client).save({ ...DRAFT, code: 'AB' }),
-    ).rejects.toThrow();
+    await expect(createSupabaseLetterStore(fake.client).save({ ...DRAFT, body: '' })).rejects.toThrow();
     expect(fake.rpcCalls).toEqual([]);
   });
 });

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createLetterSession } from '@/lib/letters/session';
+import { createLetterSession, hasLetterSession } from '@/lib/letters/session';
 import { createLetterStore } from '@/lib/letters/supabase-store';
 
 afterEach(() => vi.unstubAllEnvs());
@@ -22,6 +22,20 @@ describe('remote letter sessions', () => {
     const ensure = createLetterSession(auth);
     await Promise.all([ensure(), ensure(), ensure()]);
     expect(auth.signInAnonymously).toHaveBeenCalledTimes(1);
+  });
+
+  it('checks for a session without ever creating one', async () => {
+    const auth = {
+      getSession: vi.fn()
+        .mockResolvedValueOnce({ data: { session: null }, error: null })
+        .mockResolvedValueOnce({ data: { session: { user: 'owner' } }, error: null })
+        .mockRejectedValueOnce(new Error('private provider error')),
+      signInAnonymously: vi.fn(),
+    };
+    expect(await hasLetterSession(auth)).toBe(false);
+    expect(await hasLetterSession(auth)).toBe(true);
+    await expect(hasLetterSession(auth)).rejects.toThrow('편지를 연결하지 못했어요');
+    expect(auth.signInAnonymously).not.toHaveBeenCalled();
   });
 
   it('sanitizes failures and permits retry', async () => {

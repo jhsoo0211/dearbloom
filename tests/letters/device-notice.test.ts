@@ -4,12 +4,16 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
+  LETTER_CODE_AUTO_HINT,
+  LETTER_CODE_KEEP_HINT,
+  LETTER_CODE_RENEW_HINT,
   LETTER_DEVICE_NOTICE,
   LETTER_DEVICE_NOTICE_TEXT,
   LETTER_LIST_EMPTY,
   LETTER_LIST_NOTE,
   LETTER_NOT_FOUND,
   LETTER_OPEN_LEAD,
+  LETTER_SAVED_KEPT_CODE,
   LETTER_SAVED_LEAD,
   LETTER_SAVED_NOTE,
   LETTER_STUDIO_NOTICE,
@@ -66,6 +70,10 @@ const COPY: Array<[label: string, text: string]> = [
   ['저장 완료 리드', LETTER_SAVED_LEAD],
   ['저장 완료 각주', LETTER_SAVED_NOTE],
   ['번호 칸 안내', letterCodeHint(4, 10)],
+  ['번호 자동 안내', LETTER_CODE_AUTO_HINT],
+  ['번호 유지 안내', LETTER_CODE_KEEP_HINT],
+  ['새 번호 안내', LETTER_CODE_RENEW_HINT],
+  ['번호를 두고 고친 뒤', LETTER_SAVED_KEPT_CODE],
 ];
 
 /**

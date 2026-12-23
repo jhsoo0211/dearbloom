@@ -15,9 +15,13 @@ import {
 } from '@/lib/letters/types';
 import { LetterStoreError } from '@/lib/letters/store';
 import { createLetterStore } from '@/lib/letters/supabase-store';
-import { usesRemoteLetters, REMOTE_LETTER_CODE_MIN } from '@/lib/letters/config';
+import { usesRemoteLetters } from '@/lib/letters/config';
 import {
+  LETTER_CODE_AUTO_HINT,
+  LETTER_CODE_KEEP_HINT,
+  LETTER_CODE_RENEW_HINT,
   LETTER_DEVICE_NOTICE,
+  LETTER_SAVED_KEPT_CODE,
   LETTER_SAVED_LEAD,
   LETTER_SAVED_NOTE,
   LETTER_STUDIO_NOTICE,
@@ -51,7 +55,8 @@ type FieldErrors = Partial<Record<keyof FormState, string>>;
 
 export default function LetterStudio({ flowers, defaultTheme }: LetterStudioProps) {
   const store = useMemo(() => createLetterStore(), []);
-  const codeMin = usesRemoteLetters() ? REMOTE_LETTER_CODE_MIN : LETTER_LIMITS.codeMin;
+  /** 서버 저장에서는 번호를 서버가 만든다 — 번호 칸도, 번호 검사도 없다. */
+  const autoCode = usesRemoteLetters();
 
   const [form, setForm] = useState<FormState>({
     recipientName: '',
@@ -63,9 +68,10 @@ export default function LetterStudio({ flowers, defaultTheme }: LetterStudioProp
     code: '',
   });
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [renewCode, setRenewCode] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string>('');
-  const [saved, setSaved] = useState<{ letter: Letter; code: string } | null>(null);
+  const [saved, setSaved] = useState<{ letter: Letter; code: string | null } | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -128,14 +134,9 @@ export default function LetterStudio({ flowers, defaultTheme }: LetterStudioProp
         theme: form.theme,
         signature: form.signature,
       });
-      const code = letterCodeSchema.safeParse(form.code);
+      const code = autoCode ? null : letterCodeSchema.safeParse(form.code);
 
-      if (code.success && code.data.length < codeMin) {
-        setFieldErrors({ code: `편지 번호는 영문과 숫자로 ${codeMin}~${LETTER_LIMITS.codeMax}자로 정해 주세요.` });
-        return;
-      }
-
-      if (!content.success || !code.success) {
+      if (!content.success || (code && !code.success)) {
         const next: FieldErrors = {};
         if (!content.success) {
           for (const issue of content.error.issues) {
@@ -145,7 +146,7 @@ export default function LetterStudio({ flowers, defaultTheme }: LetterStudioProp
             }
           }
         }
-        if (!code.success) next.code = code.error.issues[0]?.message ?? '편지 번호를 다시 봐 주세요.';
+        if (code && !code.success) next.code = code.error.issues[0]?.message ?? '편지 번호를 다시 봐 주세요.';
         setFieldErrors(next);
         return;
       }
@@ -153,12 +154,13 @@ export default function LetterStudio({ flowers, defaultTheme }: LetterStudioProp
       const letter = await store.save({
         ...(editingId ? { id: editingId } : {}),
         ...content.data,
-        code: code.data,
+        ...(code ? { code: code.data } : { newCode: renewCode }),
       });
 
       setEditingId(letter.id);
-      setForm((previous) => ({ ...previous, code: code.data }));
-      setSaved({ letter, code: code.data });
+      setRenewCode(false);
+      if (code) setForm((previous) => ({ ...previous, code: code.data }));
+      setSaved({ letter, code: code ? code.data : (letter.code ?? null) });
     } catch (error) {
       // 저장소가 말해 주는 문장은 이미 해요체다(`LetterStoreError`). 그대로 옮긴다.
       setFormError(
@@ -183,11 +185,19 @@ export default function LetterStudio({ flowers, defaultTheme }: LetterStudioProp
           <h2 className={styles.panelTitle} id="letter-saved-title">
             편지를 간직해 두었어요
           </h2>
-          <p className={styles.panelLead}>{LETTER_SAVED_LEAD}</p>
+          {saved.code !== null ? (
+            <>
+              <p className={styles.panelLead}>{LETTER_SAVED_LEAD}</p>
 
-          <strong className={styles.savedCode} data-testid="saved-code">
-            {saved.code}
-          </strong>
+              <strong className={styles.savedCode} data-testid="saved-code">
+                {saved.code}
+              </strong>
+            </>
+          ) : (
+            <p className={styles.panelLead} data-testid="saved-code-kept">
+              {LETTER_SAVED_KEPT_CODE}
+            </p>
+          )}
 
           {/*
             번호를 건네기 직전의 자리다. 기기 제약을 여기서 말하지 않으면, 만든 사람은
@@ -198,7 +208,7 @@ export default function LetterStudio({ flowers, defaultTheme }: LetterStudioProp
             {LETTER_DEVICE_NOTICE.body}
           </p>
 
-          <p className={styles.note}>{LETTER_SAVED_NOTE}</p>
+          {saved.code !== null ? <p className={styles.note}>{LETTER_SAVED_NOTE}</p> : null}
 
           <div className={styles.savedActions}>
             <button type="button" className={styles.btn} onClick={() => setPreviewing(true)}>
@@ -375,41 +385,65 @@ export default function LetterStudio({ flowers, defaultTheme }: LetterStudioProp
           ) : null}
         </div>
 
-        {/* 편지 번호 */}
-        <div className={styles.field}>
-          <div className={styles.fieldHead}>
-            <label className={styles.label} htmlFor="letter-code">
-              편지 번호
-            </label>
+        {/* 편지 번호 — 서버 저장에서는 서버가 만들고, 기기 저장에서만 직접 정한다. */}
+        {autoCode ? (
+          <div className={styles.field}>
+            <div className={styles.fieldHead}>
+              <span className={styles.label}>편지 번호</span>
+            </div>
+            <p className={styles.hint} data-testid="auto-code-hint">
+              {!editingId
+                ? LETTER_CODE_AUTO_HINT
+                : renewCode
+                  ? LETTER_CODE_RENEW_HINT
+                  : LETTER_CODE_KEEP_HINT}
+            </p>
+            {editingId ? (
+              <button
+                type="button"
+                className={styles.ghost}
+                aria-pressed={renewCode}
+                onClick={() => setRenewCode((previous) => !previous)}
+              >
+                {renewCode ? '번호 그대로 두기' : '새 번호 받기'}
+              </button>
+            ) : null}
           </div>
-          <p className={styles.hint}>
-            {letterCodeHint(codeMin, LETTER_LIMITS.codeMax)}
-            {editingId && usesRemoteLetters() ? ' 기존 번호를 다시 적거나 새 번호로 바꿔 주세요.' : ''}
-          </p>
-          <div className={styles.codeRow}>
-            <input
-              id="letter-code"
-              className={styles.codeInput}
-              type="text"
-              inputMode="text"
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              maxLength={LETTER_LIMITS.codeMax}
-              placeholder="예: HANBIT"
-              value={form.code}
-              onChange={(event) => update('code', event.target.value.toUpperCase())}
-            />
-            <button
-              type="button"
-              className={styles.ghost}
-              onClick={() => update('code', createLetterCode())}
-            >
-              만들어 줘
-            </button>
+        ) : (
+          <div className={styles.field}>
+            <div className={styles.fieldHead}>
+              <label className={styles.label} htmlFor="letter-code">
+                편지 번호
+              </label>
+            </div>
+            <p className={styles.hint}>
+              {letterCodeHint(LETTER_LIMITS.codeMin, LETTER_LIMITS.codeMax)}
+            </p>
+            <div className={styles.codeRow}>
+              <input
+                id="letter-code"
+                className={styles.codeInput}
+                type="text"
+                inputMode="text"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={LETTER_LIMITS.codeMax}
+                placeholder="예: HANBIT"
+                value={form.code}
+                onChange={(event) => update('code', event.target.value.toUpperCase())}
+              />
+              <button
+                type="button"
+                className={styles.ghost}
+                onClick={() => update('code', createLetterCode())}
+              >
+                만들어 줘
+              </button>
+            </div>
+            {fieldErrors.code ? <p className={styles.fieldError}>{fieldErrors.code}</p> : null}
           </div>
-          {fieldErrors.code ? <p className={styles.fieldError}>{fieldErrors.code}</p> : null}
-        </div>
+        )}
 
         <div className={styles.formActions}>
           <button type="submit" className={styles.btn} disabled={busy}>

@@ -39,6 +39,18 @@ export const LETTER_SAVED_LEAD =
 
 export const LETTER_SAVED_NOTE = remote ? '편지 번호를 따로 적어 두세요. 저장 후에는 번호를 다시 보여 드릴 수 없어요.' : '번호는 편지 목록에서 다시 볼 수 있어요.';
 
+/** 서버 저장에서는 번호를 사람이 정하지 않는다 — 저장할 때 만들어 드린다. */
+export const LETTER_CODE_AUTO_HINT = '편지를 간직하면 열 글자 번호를 만들어 드려요.';
+
+export const LETTER_CODE_KEEP_HINT =
+  '편지 번호는 그대로예요. 번호를 잃어버렸거나 바꾸고 싶다면 새 번호를 받을 수 있어요.';
+
+export const LETTER_CODE_RENEW_HINT =
+  '간직하면 새 번호를 만들어 드려요. 전에 전한 번호로는 더 이상 열리지 않아요.';
+
+/** 번호를 그대로 두고 고쳐 썼을 때 — 보여 줄 번호가 우리에게 없다(해시만 있다). */
+export const LETTER_SAVED_KEPT_CODE = '편지를 고쳐 두었어요. 전에 전한 번호로 그대로 열려요.';
+
 export function letterCodeHint(min: number, max: number): string {
   return `영문과 숫자로 ${min}~${max}자. 편지를 열 때 이 번호를 적게 돼요.`;
 }

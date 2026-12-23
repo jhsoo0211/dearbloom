@@ -1,24 +1,6 @@
 'use client';
 
-/**
- * 편지 만들기·고쳐 쓰기.
- *
- * ── 저장한다는 사실을 감추지 않는다 ──────────────────────────────────
- * dearbloom 의 자유 서술은 저장하지 않는 것이 원칙이지만(§1.5j), 편지는 **남기려고 쓰는 글**
- * 이라 저장한다. 그 차이를 화면 맨 위 안내 한 줄이 말하고, 지금은 이 기기에만 남는다는
- * 사실도 같은 자리에서 말한다(`src/lib/letters/store.ts` 머리말과 같은 문장).
- *   ⚠ **번호를 건네기 전에** 그 제약을 읽어야 한다(design-spec §1.5o). 그래서 기기 고지
- *     (`LETTER_DEVICE_NOTICE`)가 폼 맨 위와 저장 완료 화면 **두 자리**에 선다. 저장 완료
- *     화면이 더 중요한 자리다 — 사람이 번호를 복사해 건네는 순간이 거기다.
- *   문구 원본은 전부 `copy.ts` 다. 여기서 새로 짓지 않는다.
- *
- * ── 고쳐 쓰기로 들어오는 길 ──────────────────────────────────────────
- * 목록에서 `/letter/studio?id=…` 로 온다. 그 id 는 **마운트 뒤에 `window.location` 에서**
- * 읽는다 — 편지는 어차피 이 기기의 저장소에만 있어서 서버가 미리 할 수 있는 일이 없고,
- * 서버가 검색 파라미터를 읽는 순간 이 화면이 정적 렌더에서 떨어져 나간다.
- *
- * ⚠ 편지 본문을 console·로그·URL 어디에도 싣지 마라. 이 파일에 console 이 없는 것은 규칙이다.
- */
+/** 편지 번호로 열고 저장한다. 저장 위치 안내는 선택된 저장소에 맞춘다. */
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
@@ -31,7 +13,9 @@ import {
   type Letter,
   type LetterTheme,
 } from '@/lib/letters/types';
-import { LetterStoreError, createLocalLetterStore } from '@/lib/letters/store';
+import { LetterStoreError } from '@/lib/letters/store';
+import { createLetterStore } from '@/lib/letters/supabase-store';
+import { usesRemoteLetters, REMOTE_LETTER_CODE_MIN } from '@/lib/letters/config';
 import {
   LETTER_DEVICE_NOTICE,
   LETTER_SAVED_LEAD,
@@ -66,7 +50,8 @@ interface FormState {
 type FieldErrors = Partial<Record<keyof FormState, string>>;
 
 export default function LetterStudio({ flowers, defaultTheme }: LetterStudioProps) {
-  const store = useMemo(() => createLocalLetterStore(), []);
+  const store = useMemo(() => createLetterStore(), []);
+  const codeMin = usesRemoteLetters() ? REMOTE_LETTER_CODE_MIN : LETTER_LIMITS.codeMin;
 
   const [form, setForm] = useState<FormState>({
     recipientName: '',
@@ -112,7 +97,9 @@ export default function LetterStudio({ flowers, defaultTheme }: LetterStudioProp
         signature: letter.signature,
         code: code ?? '',
       });
-    })();
+    })().catch(() => {
+      if (alive) setFormError('편지를 불러오지 못했어요. 페이지를 새로고침해 주세요.');
+    });
 
     return () => {
       alive = false;
@@ -126,6 +113,7 @@ export default function LetterStudio({ flowers, defaultTheme }: LetterStudioProp
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     setFormError('');
     setBusy(true);
 
@@ -141,6 +129,11 @@ export default function LetterStudio({ flowers, defaultTheme }: LetterStudioProp
         signature: form.signature,
       });
       const code = letterCodeSchema.safeParse(form.code);
+
+      if (code.success && code.data.length < codeMin) {
+        setFieldErrors({ code: `편지 번호는 영문과 숫자로 ${codeMin}~${LETTER_LIMITS.codeMax}자로 정해 주세요.` });
+        return;
+      }
 
       if (!content.success || !code.success) {
         const next: FieldErrors = {};
@@ -390,7 +383,8 @@ export default function LetterStudio({ flowers, defaultTheme }: LetterStudioProp
             </label>
           </div>
           <p className={styles.hint}>
-            {letterCodeHint(LETTER_LIMITS.codeMin, LETTER_LIMITS.codeMax)}
+            {letterCodeHint(codeMin, LETTER_LIMITS.codeMax)}
+            {editingId && usesRemoteLetters() ? ' 기존 번호를 다시 적거나 새 번호로 바꿔 주세요.' : ''}
           </p>
           <div className={styles.codeRow}>
             <input

@@ -102,7 +102,7 @@ const PAYLOAD = {
   signature: '수호',
 } as const;
 
-const DRAFT = { ...PAYLOAD, code: 'HANBIT' };
+const DRAFT = { ...PAYLOAD, code: 'HANBIT2345' };
 
 function row(overrides: Record<string, unknown> = {}) {
   return {
@@ -172,14 +172,14 @@ describe('소유자 조회 — letters 표 (RLS 가 owner 로 좁힌다)', () =>
 describe('save — 번호는 서버가 해시한다', () => {
   it('save_letter RPC 에 정규화한 번호와 본문을 넘긴다', async () => {
     const fake = fakeClient({ rpc: { [SAVE_LETTER_RPC]: { data: [row()], error: null } } });
-    const saved = await createSupabaseLetterStore(fake.client).save({ ...DRAFT, code: ' hanbit ' });
+    const saved = await createSupabaseLetterStore(fake.client).save({ ...DRAFT, code: ' hanbit2345 ' });
 
     expect(fake.rpcCalls).toHaveLength(1);
     const call = fake.rpcCalls[0];
     expect(call?.fn).toBe(SAVE_LETTER_RPC);
     expect(call?.args.p_id).toBeNull();
     // 대문자·공백 정규화만 하고 넘긴다 — 해시는 서버(pgcrypto)가 만든다.
-    expect(call?.args.p_code).toBe('HANBIT');
+    expect(call?.args.p_code).toBe('HANBIT2345');
     expect(call?.args.p_payload).toEqual(expect.objectContaining({ body: PAYLOAD.body }));
     // 해시로 보이는 값을 클라이언트가 만들어 보내지 않는다.
     expect(JSON.stringify(call?.args)).not.toContain('$2');
@@ -239,6 +239,21 @@ describe('save — 번호는 서버가 해시한다', () => {
  * ------------------------------------------------------------------ */
 
 describe('findByCode — 0009 의 open_letter 가 유일한 문이다', () => {
+  it('서버 조회 제한을 없는 편지와 구분해 안내한다', async () => {
+    const fake = fakeClient({ rpc: { [OPEN_LETTER_RPC]: {
+      data: [{ status: 'rate_limited', id: null, payload: null }], error: null,
+    } } });
+    await expect(createSupabaseLetterStore(fake.client).findByCode('HANBIT2345'))
+      .rejects.toThrow('10분 뒤');
+  });
+
+  it('세션 연결이 실패하면 편지 RPC를 호출하지 않는다', async () => {
+    const fake = fakeClient();
+    const store = createSupabaseLetterStore(fake.client, async () => { throw new Error('unavailable'); });
+    await expect(store.findByCode('HANBIT2345')).rejects.toThrow('unavailable');
+    expect(fake.rpcCalls).toEqual([]);
+  });
+
   it('정규화한 번호로 RPC 를 부른다', async () => {
     const fake = fakeClient({ rpc: { [OPEN_LETTER_RPC]: { data: [row()], error: null } } });
     const found = await createSupabaseLetterStore(fake.client).findByCode(' hanbit ');
@@ -284,7 +299,7 @@ describe('포트 계약과 저장소 선택', () => {
     expect(createSupabaseLetterStore(fakeClient().client).revealCode).toBeUndefined();
   });
 
-  const KEYS = ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY'] as const;
+  const KEYS = ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'NEXT_PUBLIC_LETTERS_STORAGE'] as const;
   const saved = new Map(KEYS.map((key) => [key, process.env[key]]));
 
   afterEach(() => {
@@ -299,7 +314,8 @@ describe('포트 계약과 저장소 선택', () => {
     expect(hasSupabaseLetterEnv()).toBe(false);
   });
 
-  it('env 가 다 채워져 있어도 저장소는 localStorage 다 (전환은 auth 붙는 날)', () => {
+  it('원격 저장을 선택하지 않으면 기존 기기 저장을 유지한다', () => {
+    delete process.env.NEXT_PUBLIC_LETTERS_STORAGE;
     process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-key';
     expect(hasSupabaseLetterEnv()).toBe(true);

@@ -103,7 +103,7 @@ Netlify에 드롭할 때는 [app.netlify.com](https://app.netlify.com) → **Sit
 | 그룹 추천 `/groups` (각각·단체 부케) | ○ | **○ 같은 엔진, 같은 결과** |
 | 도감 `/flowers` · 생일 꽃 찾기 | ○ | ○ |
 | 이야기 아카이브 `/stories` · 전문 시트 | ○ | ○ (438편 전부) |
-| 비밀 편지 `/letter` | ○ (브라우저 저장) | ○ (같다 — 원래 서버를 안 쓴다) |
+| 비밀 편지 `/letter` | ○ (Supabase 연결 시 기기 간 열람) | ○ (빌드 시 같은 연결 설정 필요) |
 | **멘트(카드 문구)** | LLM이 들려준 이야기를 담아 그 자리에서 쓴다 | **미리 적어 둔 예문**(`templates.csv`) |
 | 이미지 최적화 `/_next/image` | ○ | 원본 그대로 (서버가 없다) |
 | 전하는 날 기본값 | 접속한 날의 "내일" | **빌드한 날의 "내일"** (직접 고를 수 있다) |
@@ -186,13 +186,14 @@ CSV 로더를 대체할 Supabase 어댑터와 전환 테스트가 추가로 필�
    alter table flower_stories validate constraint flower_stories_moods_not_empty;
    ```
 
-### 편지(`/letter`)는 아직 넘어가지 않는다
+### 편지 번호로 다른 기기에서 열기
 
-키를 다 채워도 편지는 **브라우저 저장소에 그대로 있다.** 0009의 소유자 정책은 로그인
-(`auth.uid()`)을 전제하는데 지금 앱에는 로그인이 없어, 서버 어댑터를 켜면 "읽기는 서버,
-쓰기는 이 기기"라는 반쪽 상태가 되고 사용자의 편지가 두 곳으로 갈라진다. 그래서 전환은
-**익명 로그인을 붙이는 날 한 번에** 한다 — 코드는 `src/lib/letters/supabase-store.ts`에
-이미 있고, 그 머리말이 남은 일(쓰기 RPC `save_letter`, 번호 길이 4~12자 반영)을 적어 두었다.
+편지 저장·조회는 Supabase 익명 세션과 전용 RPC에 연결할 수 있다.
+연결 전에는 기존 기기 저장을 유지한다. **프로젝트 키만 넣어서는 전환하지 않는다.**
+
+[편지 연결 안내](../docs/letters-setup.md)에 따라 0009·0014 마이그레이션을 적용하고,
+익명 로그인을 켠 다음 `NEXT_PUBLIC_LETTERS_STORAGE=supabase`로 빌드·배포한다.
+실제 편지는 배포한 사이트의 `/letter/studio`에서 작성한다. 카탈로그 시드는 필요 없다.
 
 ## zip 두 가지 만들기
 
@@ -221,7 +222,7 @@ powershell -File scripts/package-deploy.ps1 -Static    # 정적 드롭 데모
 - [ ] `NEXT_PUBLIC_SITE_URL` 을 발급 주소로 채우고 재배포 (OG·sitemap)
 - [ ] Supabase 를 준비하는 날: 마이그레이션 `0001~0011` 적용 → env 3종 → `npm run seed -- --apply`
 - [ ] 콘텐츠 조회를 DB로 전환하는 날: Supabase 어댑터 연결·회귀 테스트 후 CSV 로더 교체
-- [ ] `/letter` 는 현재 기기 저장 단계 — 기기 간 열람은 익명 로그인까지 붙는 날
+- [ ] `/letter` 실사용: `docs/letters-setup.md` 연결 후 다른 브라우저에서 저장·열람 검증
 
 ### 정적 드롭 데모
 
